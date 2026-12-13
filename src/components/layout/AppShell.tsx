@@ -1,17 +1,52 @@
 ﻿"use client";
 
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { EnvironmentProvider } from "./EnvironmentContext";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
+
+  useEffect(() => {
+    if (pathname === "/login") {
+      setAuthorized(true);
+      return;
+    }
+
+    let active = true;
+    const supabase = createClient();
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (!active) return;
+      if (!data.user) {
+        setAuthorized(false);
+        router.replace("/login");
+      } else {
+        setAuthorized(true);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [pathname, router]);
 
   if (pathname === "/login") {
     return <main className="min-h-screen bg-zinc-50">{children}</main>;
+  }
+
+  if (!authorized) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-zinc-50 text-sm text-zinc-500">
+        Checking session...
+      </main>
+    );
   }
 
   return (
