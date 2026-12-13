@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { EnvironmentProvider } from "./EnvironmentContext";
+import MobileNav from "./MobileNav";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
@@ -55,12 +56,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
         <div className="flex flex-1 flex-col">
           <Topbar onMenuClick={() => setMobileMenuOpen(true)} />
-          <main className="flex-1 p-4 sm:p-8">{children}</main>
+          <main className="flex-1 p-4 pb-24 sm:p-8 md:pb-8">{children}</main>
         </div>
+        <MobileNav />
       </div>
     </EnvironmentProvider>
   );
 }
-
-
-
