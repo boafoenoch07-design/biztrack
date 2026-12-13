@@ -96,7 +96,7 @@ export default function LoginPage() {
             className="w-full rounded-lg bg-zinc-900 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
           >
             {loading ? "Please wait..." : isSignUp ? "Create Account" : "Sign In"}
-          </button>
+          </button><p className="mt-4 text-center text-xs text-zinc-500"><a href="/privacy" className="underline hover:text-zinc-800">Privacy Policy</a></p>
         </form>
 
         <button
@@ -111,8 +111,9 @@ export default function LoginPage() {
           {isSignUp
             ? "Already have an account? Sign in"
             : "Need an account? Sign up"}
-        </button>
+        </button><p className="mt-4 text-center text-xs text-zinc-500"><a href="/privacy" className="underline hover:text-zinc-800">Privacy Policy</a></p>
       </div>
     </div>
   );
 }
+

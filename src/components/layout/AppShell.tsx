@@ -14,7 +14,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
-    if (pathname === "/login") {
+    if (pathname === "/login" || pathname === "/privacy") {
       setAuthorized(true);
       return;
     }
@@ -37,7 +37,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [pathname, router]);
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/privacy") {
     return <main className="min-h-screen bg-zinc-50">{children}</main>;
   }
 
@@ -61,3 +61,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     </EnvironmentProvider>
   );
 }
+
+
+
