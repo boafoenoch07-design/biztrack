@@ -1,11 +1,9 @@
 ﻿"use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
-  const router = useRouter();
   const supabase = createClient();
 
   const [isSignUp, setIsSignUp] = useState(false);
@@ -21,43 +19,40 @@ export default function LoginPage() {
     setError("");
     setMessage("");
 
-    if (isSignUp) {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-      setLoading(false);
-
-      if (signUpError) {
-        setError(signUpError.message);
-        return;
-      }
-
-      if (data.session) {
-        router.push("/dashboard");
-        router.refresh();
+    try {
+      if (isSignUp) {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+        });
+        if (signUpError) {
+          setError(signUpError.message);
+          return;
+        }
+        if (data.session) {
+          window.location.assign("/dashboard");
+        } else {
+          setMessage("Account created! Check your email to confirm, then sign in.");
+        }
       } else {
-        setMessage("Account created! Check your email to confirm, then sign in.");
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (signInError) {
+          setError(signInError.message);
+          return;
+        }
+        if (signInData.user?.user_metadata?.avatar_url) {
+          await supabase.auth.updateUser({ data: { avatar_url: "" } });
+          await supabase.auth.refreshSession();
+        }
+        window.location.assign("/dashboard");
       }
-    } else {
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (signInError) {
-        setLoading(false);
-        setError(signInError.message);
-        return;
-      }
-
-      if (signInData.user?.user_metadata?.avatar_url) {
-        await supabase.auth.updateUser({ data: { avatar_url: null } });
-      }
-
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign in.");
+    } finally {
       setLoading(false);
-      router.push("/dashboard");
-      router.refresh();
     }
   }
 
