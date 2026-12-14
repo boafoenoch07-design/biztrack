@@ -33,12 +33,14 @@ export default function TopbarAccount() {
       if (!active || !data.user) return;
       const meta = data.user.user_metadata ?? {};
       const name = typeof meta.display_name === "string" ? meta.display_name : "";
-      const avatar = typeof meta.avatar_url === "string" ? meta.avatar_url : "";
       setDisplayName(name);
       setEmail(data.user.email ?? "");
-      if (avatar) {
-        setAvatarUrl(avatar);
-        cacheAvatar(avatar);
+      if (typeof meta.avatar_url === "string" && meta.avatar_url.length > 0) {
+        if (!readCachedAvatar()) {
+          setAvatarUrl(meta.avatar_url);
+          cacheAvatar(meta.avatar_url);
+        }
+        void supabase.auth.updateUser({ data: { avatar_url: null } });
       }
     });
 
@@ -65,21 +67,14 @@ export default function TopbarAccount() {
       const dataUrl = await compressImageToDataUrl(file, 200);
       setAvatarUrl(dataUrl);
       cacheAvatar(dataUrl);
-      await supabase.auth.updateUser({ data: { avatar_url: dataUrl } });
     } finally {
       setUploading(false);
     }
   }
 
-  async function removePhoto() {
-    setUploading(true);
-    try {
-      setAvatarUrl("");
-      cacheAvatar("");
-      await supabase.auth.updateUser({ data: { avatar_url: "" } });
-    } finally {
-      setUploading(false);
-    }
+  function removePhoto() {
+    setAvatarUrl("");
+    cacheAvatar("");
   }
 
   const initial = (displayName || email || "U").trim().charAt(0).toUpperCase();
@@ -139,7 +134,7 @@ export default function TopbarAccount() {
               <button
                 type="button"
                 disabled={uploading}
-                onClick={() => void removePhoto()}
+                onClick={removePhoto}
                 className="flex w-full items-center rounded-xl px-3 py-2 text-left font-medium text-red-600 hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/30"
               >
                 Remove picture
