@@ -26,7 +26,7 @@ export default function MobileNav() {
     router.refresh();
   }
 
-  const isMoreActive = pathname === "/reports";
+  const isMoreActive = pathname === "/reports" || pathname === "/settings";
 
   return (
     <>
@@ -105,3 +105,4 @@ export default function MobileNav() {
     </>
   );
 }
+
