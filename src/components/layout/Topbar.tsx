@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ViewEnvironment } from "@/types/finance";
 import { useEnvironment } from "./EnvironmentContext";
 import NotificationsBell from "./NotificationsBell";
+import SettingsMenu from "./SettingsMenu";
 import TopbarAccount from "./TopbarAccount";
 
 const options: { value: ViewEnvironment; label: string }[] = [
@@ -33,6 +34,7 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 py-3 sm:px-8">
       <div className="flex items-center gap-2.5">
+        <SettingsMenu />
         <span
           className={
             "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium " +
@@ -49,10 +51,10 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
           />
           {online ? "Synced" : "Offline"}
         </span>
-        <NotificationsBell environment={environment} />
       </div>
 
-      <div className="order-2 md:order-3">
+      <div className="order-2 flex items-center gap-2.5 md:order-3">
+        <NotificationsBell environment={environment} />
         <TopbarAccount />
       </div>
 

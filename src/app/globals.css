@@ -106,3 +106,10 @@ body {
 .dark .hover\:bg-zinc-100:hover {
   background-color: #263142 !important;
 }
+
+/* Translucent surfaces (like MobileNav) in Dim mode */
+.dark .bg-white\/95,
+.dark .bg-white\/90,
+.dark .bg-white\/80 {
+  background-color: rgba(30, 39, 54, 0.96) !important;
+}
