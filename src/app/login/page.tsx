@@ -40,17 +40,22 @@ export default function LoginPage() {
         setMessage("Account created! Check your email to confirm, then sign in.");
       }
     } else {
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
-      setLoading(false);
 
       if (signInError) {
+        setLoading(false);
         setError(signInError.message);
         return;
       }
 
+      if (signInData.user?.user_metadata?.avatar_url) {
+        await supabase.auth.updateUser({ data: { avatar_url: null } });
+      }
+
+      setLoading(false);
       router.push("/dashboard");
       router.refresh();
     }
@@ -96,7 +101,7 @@ export default function LoginPage() {
             className="w-full rounded-lg bg-zinc-900 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
           >
             {loading ? "Please wait..." : isSignUp ? "Create Account" : "Sign In"}
-          </button><p className="mt-4 text-center text-xs text-zinc-500"><a href="/privacy" className="underline hover:text-zinc-800">Privacy Policy</a></p>
+          </button>
         </form>
 
         <button
@@ -111,9 +116,14 @@ export default function LoginPage() {
           {isSignUp
             ? "Already have an account? Sign in"
             : "Need an account? Sign up"}
-        </button><p className="mt-4 text-center text-xs text-zinc-500"><a href="/privacy" className="underline hover:text-zinc-800">Privacy Policy</a></p>
+        </button>
+
+        <p className="mt-4 text-center text-xs text-zinc-500">
+          <a href="/privacy" className="underline hover:text-zinc-800">
+            Privacy Policy
+          </a>
+        </p>
       </div>
     </div>
   );
 }
-
