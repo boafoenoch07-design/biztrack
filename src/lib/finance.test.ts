@@ -91,3 +91,21 @@ describe("currency and date formatting", () => {
     expect(formatDisplayDate("2026-12-15", "YMD")).toBe("2026-12-15");
   });
 });
+
+import { calculateInventorySummary } from "./finance";
+
+describe("inventory summary calculations", () => {
+  it("calculates stock value, units, and low-stock count accurately", () => {
+    const summary = calculateInventorySummary([
+      { quantity: 10, unitCost: 25.5, sellingPrice: 40, lowStockThreshold: 5 },
+      { quantity: 3, unitCost: 12, sellingPrice: 20, lowStockThreshold: 5 },
+    ]);
+    expect(summary).toEqual({
+      totalItems: 2,
+      totalUnits: 13,
+      totalCostValue: 291,
+      totalRetailValue: 460,
+      lowStockCount: 1,
+    });
+  });
+});

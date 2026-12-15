@@ -124,3 +124,25 @@ export function calculateBudgetUsage(
 export function calculateDebtRemaining(debt: Pick<Debt, "totalAmount" | "paidAmount">): number {
   return roundMoney(Math.max(0, debt.totalAmount - debt.paidAmount));
 }
+
+export function calculateInventorySummary(
+  items: { quantity: number; unitCost: number; sellingPrice: number; lowStockThreshold: number }[]
+) {
+  const totalItems = items.length;
+  const totalUnits = roundMoney(items.reduce((s, i) => s + i.quantity, 0));
+  const totalCostValue = roundMoney(
+    items.reduce((s, i) => s + i.quantity * i.unitCost, 0)
+  );
+  const totalRetailValue = roundMoney(
+    items.reduce((s, i) => s + i.quantity * i.sellingPrice, 0)
+  );
+  const lowStockCount = items.filter((i) => i.quantity <= i.lowStockThreshold).length;
+
+  return {
+    totalItems,
+    totalUnits,
+    totalCostValue,
+    totalRetailValue,
+    lowStockCount,
+  };
+}

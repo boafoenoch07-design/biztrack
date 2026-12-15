@@ -79,3 +79,15 @@ export interface Debt {
   paidAmount: number;
   dueDate?: string;
 }
+
+export interface InventoryItem {
+  id: string;
+  businessId: string;
+  name: string;
+  sku?: string;
+  category: string;
+  quantity: number;
+  unitCost: number;
+  sellingPrice: number;
+  lowStockThreshold: number;
+}
