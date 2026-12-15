@@ -10,6 +10,7 @@ import {
 
 export interface CreateTransactionInput {
   environment: RecordEnvironment;
+  businessId?: string;
   type: TransactionType;
   category: string;
   description: string;
@@ -39,7 +40,22 @@ function normalizeBankName(method: PaymentMethod, bankName?: string | null): str
   return trimmed || undefined;
 }
 
-export async function getTransactions(viewEnv: ViewEnvironment): Promise<Transaction[]> {
+function resolveBusinessId(env: RecordEnvironment, explicitId?: string): string | null {
+  if (env !== "business") return null;
+  if (explicitId) return explicitId;
+  try {
+    const cached = localStorage.getItem("biztrack:active_business_id");
+    if (cached) return cached;
+  } catch {
+    // Ignore storage errors
+  }
+  throw new Error("Please select or create a business workspace first.");
+}
+
+export async function getTransactions(
+  viewEnv: ViewEnvironment,
+  businessId?: string
+): Promise<Transaction[]> {
   const supabase = createClient();
 
   let query = supabase
@@ -50,6 +66,9 @@ export async function getTransactions(viewEnv: ViewEnvironment): Promise<Transac
 
   if (viewEnv !== "combined") {
     query = query.eq("environment", viewEnv);
+  }
+  if (viewEnv === "business" && businessId) {
+    query = query.eq("business_id", businessId);
   }
 
   const { data, error } = await query;
@@ -62,6 +81,7 @@ export async function getTransactions(viewEnv: ViewEnvironment): Promise<Transac
     return {
       id: row.id,
       environment: row.environment,
+      businessId: row.business_id || undefined,
       type: row.type,
       category: row.category,
       description: row.description,
@@ -80,12 +100,14 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
   const date = assertIsoDate(input.date, "Transaction date");
   const paymentMethod = normalizePaymentMethod(input.paymentMethod);
   const bankName = normalizeBankName(paymentMethod, input.bankName);
+  const businessId = resolveBusinessId(input.environment, input.businessId);
 
   const supabase = createClient();
   const { data, error } = await supabase
     .from("transactions")
     .insert({
       environment: input.environment,
+      business_id: businessId,
       type: input.type,
       category,
       description,
@@ -105,6 +127,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
   return {
     id: data.id,
     environment: data.environment,
+    businessId: data.business_id || undefined,
     type: data.type,
     category: data.category,
     description: data.description,
@@ -125,12 +148,14 @@ export async function updateTransaction(
   const date = assertIsoDate(input.date, "Transaction date");
   const paymentMethod = normalizePaymentMethod(input.paymentMethod);
   const bankName = normalizeBankName(paymentMethod, input.bankName);
+  const businessId = resolveBusinessId(input.environment, input.businessId);
 
   const supabase = createClient();
   const { data, error } = await supabase
     .from("transactions")
     .update({
       environment: input.environment,
+      business_id: businessId,
       type: input.type,
       category,
       description,
@@ -151,6 +176,7 @@ export async function updateTransaction(
   return {
     id: data.id,
     environment: data.environment,
+    businessId: data.business_id || undefined,
     type: data.type,
     category: data.category,
     description: data.description,
