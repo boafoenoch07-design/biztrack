@@ -1,6 +1,12 @@
 ﻿import { assertIsoDate, assertNonEmpty, assertPositiveAmount } from "@/lib/finance";
 import { createClient } from "@/lib/supabase/client";
-import { RecordEnvironment, Transaction, TransactionType, ViewEnvironment } from "@/types/finance";
+import {
+  PaymentMethod,
+  RecordEnvironment,
+  Transaction,
+  TransactionType,
+  ViewEnvironment,
+} from "@/types/finance";
 
 export interface CreateTransactionInput {
   environment: RecordEnvironment;
@@ -9,6 +15,21 @@ export interface CreateTransactionInput {
   description: string;
   amount: number;
   date: string;
+  paymentMethod?: PaymentMethod;
+}
+
+const VALID_CHANNELS: PaymentMethod[] = [
+  "cash",
+  "bank",
+  "mtn_momo",
+  "telecel_cash",
+  "at_money",
+];
+
+function normalizePaymentMethod(v: unknown): PaymentMethod {
+  return typeof v === "string" && VALID_CHANNELS.includes(v as PaymentMethod)
+    ? (v as PaymentMethod)
+    : "cash";
 }
 
 export async function getTransactions(viewEnv: ViewEnvironment): Promise<Transaction[]> {
@@ -37,6 +58,7 @@ export async function getTransactions(viewEnv: ViewEnvironment): Promise<Transac
     description: row.description,
     amount: Number(row.amount),
     date: row.date,
+    paymentMethod: normalizePaymentMethod(row.payment_method),
   }));
 }
 
@@ -45,6 +67,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
   const description = assertNonEmpty(input.description, "Description");
   const amount = assertPositiveAmount(input.amount, "Transaction amount");
   const date = assertIsoDate(input.date, "Transaction date");
+  const paymentMethod = normalizePaymentMethod(input.paymentMethod);
 
   const supabase = createClient();
   const { data, error } = await supabase
@@ -56,6 +79,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
       description,
       amount,
       date,
+      payment_method: paymentMethod,
     })
     .select()
     .single();
@@ -72,6 +96,49 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     description: data.description,
     amount: Number(data.amount),
     date: data.date,
+    paymentMethod: normalizePaymentMethod(data.payment_method),
+  };
+}
+
+export async function updateTransaction(
+  id: string,
+  input: CreateTransactionInput
+): Promise<Transaction> {
+  const category = assertNonEmpty(input.category, "Category");
+  const description = assertNonEmpty(input.description, "Description");
+  const amount = assertPositiveAmount(input.amount, "Transaction amount");
+  const date = assertIsoDate(input.date, "Transaction date");
+  const paymentMethod = normalizePaymentMethod(input.paymentMethod);
+
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("transactions")
+    .update({
+      environment: input.environment,
+      type: input.type,
+      category,
+      description,
+      amount,
+      date,
+      payment_method: paymentMethod,
+    })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return {
+    id: data.id,
+    environment: data.environment,
+    type: data.type,
+    category: data.category,
+    description: data.description,
+    amount: Number(data.amount),
+    date: data.date,
+    paymentMethod: normalizePaymentMethod(data.payment_method),
   };
 }
 

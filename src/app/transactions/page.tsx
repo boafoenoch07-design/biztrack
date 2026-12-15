@@ -9,12 +9,14 @@ import {
   CreateTransactionInput,
   deleteTransaction,
   getTransactions,
+  updateTransaction,
 } from "@/services/transactions";
 import { Transaction } from "@/types/finance";
 
 export default function TransactionsPage() {
   const { environment } = useEnvironment();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [editing, setEditing] = useState<Transaction | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -40,9 +42,21 @@ export default function TransactionsPage() {
     await loadData();
   }
 
+  async function handleUpdate(id: string, input: CreateTransactionInput) {
+    await updateTransaction(id, input);
+    setEditing(null);
+    await loadData();
+  }
+
   async function handleDelete(id: string) {
     await deleteTransaction(id);
+    if (editing?.id === id) setEditing(null);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
+  }
+
+  function handleEdit(tx: Transaction) {
+    setEditing(tx);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
@@ -52,24 +66,35 @@ export default function TransactionsPage() {
         <p className="mt-1 text-sm text-zinc-600">
           {environment === "combined"
             ? "Showing all personal and business transactions."
-            : "Managing " + environment + " income, expenses, and transfers."}
+            : "Managing " + environment + " income, expenses, MoMo, and transfers."}
         </p>
       </div>
 
-      <TransactionForm activeEnvironment={environment} onAdd={handleAdd} />
+      <TransactionForm
+        activeEnvironment={environment}
+        onAdd={handleAdd}
+        editingTransaction={editing}
+        onUpdate={handleUpdate}
+        onCancelEdit={() => setEditing(null)}
+      />
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           {error}
         </div>
       )}
 
       {loading ? (
-        <p className="text-sm text-zinc-500">Loading transactions...</p>
+        <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-14 animate-pulse rounded-xl bg-zinc-100" />
+          ))}
+        </div>
       ) : (
         <TransactionList
           transactions={transactions}
           activeEnvironment={environment}
+          onEdit={handleEdit}
           onDelete={handleDelete}
         />
       )}

@@ -1,6 +1,15 @@
 ﻿export type RecordEnvironment = "personal" | "business";
 export type ViewEnvironment = RecordEnvironment | "combined";
 export type TransactionType = "income" | "expense" | "transfer";
+export type PaymentMethod = "cash" | "bank" | "mtn_momo" | "telecel_cash" | "at_money";
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  cash: "Cash",
+  bank: "Bank Transfer",
+  mtn_momo: "MTN MoMo",
+  telecel_cash: "Telecel Cash",
+  at_money: "AT Money",
+};
 
 export interface Transaction {
   id: string;
@@ -10,6 +19,7 @@ export interface Transaction {
   description: string;
   amount: number;
   date: string;
+  paymentMethod?: PaymentMethod;
 }
 
 export interface Budget {
