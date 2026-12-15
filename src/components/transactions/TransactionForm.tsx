@@ -19,11 +19,12 @@ interface TransactionFormProps {
   editingTransaction?: Transaction | null;
   onUpdate?: (id: string, input: CreateTransactionInput) => Promise<void>;
   onCancelEdit?: () => void;
+  onDone?: () => void;
 }
 
 const categoryPresets: Record<RecordEnvironment, string[]> = {
-  personal: ["Salary", "Groceries", "Utilities", "Transport", "Rent", "Health", "Other"],
-  business: ["Sales", "Stock", "Operations", "Rent", "Marketing", "Utilities", "Other"],
+  personal: ["Groceries", "Transport", "Utilities", "Salary", "Rent", "Health"],
+  business: ["Sales", "Stock", "Operations", "Utilities", "Marketing", "Rent"],
 };
 
 const channels = Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, string][];
@@ -34,6 +35,7 @@ export default function TransactionForm({
   editingTransaction,
   onUpdate,
   onCancelEdit,
+  onDone,
 }: TransactionFormProps) {
   const { settings } = useEnvironment();
   const defaultEnv: RecordEnvironment =
@@ -97,8 +99,8 @@ export default function TransactionForm({
       const payload: CreateTransactionInput = {
         environment,
         type,
-        category: category || "General",
-        description,
+        category: category.trim() || "General",
+        description: description.trim() || category.trim() || "Transaction",
         amount: numericAmount,
         date,
         paymentMethod,
@@ -111,6 +113,7 @@ export default function TransactionForm({
         await onAdd(payload);
       }
       resetForm();
+      onDone?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save transaction.");
     } finally {
@@ -118,16 +121,19 @@ export default function TransactionForm({
     }
   }
 
+  const typeOptions: { value: TransactionType; label: string }[] = [
+    { value: "expense", label: "Expense" },
+    { value: "income", label: "Income" },
+    { value: "transfer", label: "Transfer" },
+  ];
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm"
-    >
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-zinc-900">
-          {editingTransaction ? "Edit Transaction" : "Add Transaction"}
+          {editingTransaction ? "Edit Transaction" : "New Transaction"}
         </h2>
-        {editingTransaction && onCancelEdit && (
+        {onCancelEdit && (
           <button
             type="button"
             onClick={() => {
@@ -136,142 +142,169 @@ export default function TransactionForm({
             }}
             className="text-xs font-semibold text-zinc-500 hover:text-zinc-800"
           >
-            Cancel edit
+            Cancel
           </button>
         )}
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Type pill toggle */}
+      <div className="grid grid-cols-3 rounded-xl bg-zinc-100 p-1">
+        {typeOptions.map((opt) => {
+          const active = type === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setType(opt.value)}
+              className={
+                "rounded-lg py-2 text-xs font-semibold transition active:scale-95 " +
+                (active
+                  ? opt.value === "income"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : opt.value === "expense"
+                    ? "bg-rose-600 text-white shadow-sm"
+                    : "bg-zinc-900 text-white shadow-sm"
+                  : "text-zinc-600")
+              }
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Amount */}
+      <div>
+        <label className="block text-xs font-medium text-zinc-600">
+          Amount ({settings.currency})
+        </label>
+        <input
+          type="number"
+          inputMode="decimal"
+          step="0.01"
+          min="0.01"
+          required
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="0.00"
+          className="mt-1 h-11 w-full rounded-xl border border-zinc-300 px-3.5 text-lg font-semibold"
+        />
+      </div>
+
+      {/* Category + Quick Chips */}
+      <div>
+        <label className="block text-xs font-medium text-zinc-600">Category</label>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {categoryPresets[environment].map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCategory(c)}
+              className={
+                "rounded-full border px-2.5 py-1 text-xs font-medium transition active:scale-95 " +
+                (category === c
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-600")
+              }
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <input
+          type="text"
+          required
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          placeholder="Or type category..."
+          className="mt-2 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
+        />
+      </div>
+
+      {/* Description */}
+      <div>
+        <label className="block text-xs font-medium text-zinc-600">Note (optional)</label>
+        <input
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="What was this for?"
+          className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
+        />
+      </div>
+
+      {/* Payment Channel */}
+      <div>
+        <label className="block text-xs font-medium text-zinc-600">Payment Channel</label>
+        <select
+          value={paymentMethod}
+          onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+          className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
+        >
+          {channels.map(([val, label]) => (
+            <option key={val} value={val}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {paymentMethod === "bank" && (
         <div>
-          <label className="block text-xs font-medium text-zinc-600">Environment</label>
+          <label className="block text-xs font-medium text-zinc-600">Ghana Bank</label>
+          <select
+            value={bankName}
+            onChange={(e) => setBankName(e.target.value)}
+            className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
+          >
+            {GHANA_BANKS.map((bank) => (
+              <option key={bank} value={bank}>
+                {bank}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Environment + Date side by side */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="min-w-0">
+          <label className="block text-xs font-medium text-zinc-600">Account</label>
           <select
             value={environment}
             onChange={(e) => setEnvironment(e.target.value as RecordEnvironment)}
-            className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
+            className="mt-1 h-10 w-full min-w-0 rounded-xl border border-zinc-300 px-2.5 text-sm"
           >
             <option value="personal">Personal</option>
             <option value="business">Business</option>
           </select>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-zinc-600">Type</label>
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value as TransactionType)}
-            className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
-          >
-            <option value="income">Income / Sale</option>
-            <option value="expense">Expense</option>
-            <option value="transfer">Transfer</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-zinc-600">Payment Channel</label>
-          <select
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-            className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
-          >
-            {channels.map(([val, label]) => (
-              <option key={val} value={val}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {paymentMethod === "bank" && (
-          <div>
-            <label className="block text-xs font-medium text-zinc-600">Ghana Bank</label>
-            <select
-              value={bankName}
-              onChange={(e) => setBankName(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
-            >
-              {GHANA_BANKS.map((bank) => (
-                <option key={bank} value={bank}>
-                  {bank}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <div>
-          <label className="block text-xs font-medium text-zinc-600">Category</label>
-          <input
-            type="text"
-            required
-            list="category-presets"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            placeholder="e.g. Sales, Groceries"
-            className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
-          />
-          <datalist id="category-presets">
-            {categoryPresets[environment].map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-zinc-600">Description</label>
-          <input
-            type="text"
-            required
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="What was this for?"
-            className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-zinc-600">
-            Amount ({settings.currency})
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            min="0.01"
-            required
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0.00"
-            className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
-          />
-        </div>
-
-        <div>
+        <div className="min-w-0">
           <label className="block text-xs font-medium text-zinc-600">Date</label>
           <input
             type="date"
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
+            className="mt-1 h-10 w-full min-w-0 max-w-full rounded-xl border border-zinc-300 px-2.5 text-sm"
           />
         </div>
       </div>
 
-      {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
+      {error && <p className="text-sm text-rose-600">{error}</p>}
 
-      <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-        >
-          {submitting
-            ? "Saving..."
-            : editingTransaction
-            ? "Update Transaction"
-            : "Save Transaction"}
-        </button>
-      </div>
+      <button
+        type="submit"
+        disabled={submitting}
+        className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50 active:scale-95"
+      >
+        {submitting
+          ? "Saving..."
+          : editingTransaction
+          ? "Update Transaction"
+          : "Save Transaction"}
+      </button>
     </form>
   );
 }

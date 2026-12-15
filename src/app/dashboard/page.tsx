@@ -113,12 +113,6 @@ export default function DashboardPage() {
 
         <div className="flex items-center gap-2">
           <Link
-            href="/transactions"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-          >
-            <span>+ Add Transaction</span>
-          </Link>
-          <Link
             href="/reports"
             className="inline-flex items-center rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50"
           >
@@ -324,3 +318,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

@@ -63,7 +63,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         {showQuickAdd && (
           <Link
-            href="/transactions"
+            href="/transactions?add=1"
             aria-label="Quick add transaction"
             className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 transition hover:bg-emerald-700 active:scale-95 md:hidden"
           >
@@ -77,3 +77,4 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     </EnvironmentProvider>
   );
 }
+
