@@ -91,3 +91,32 @@ export interface InventoryItem {
   sellingPrice: number;
   lowStockThreshold: number;
 }
+
+export interface BusinessContact {
+  id: string;
+  businessId: string;
+  kind: "customer" | "supplier";
+  name: string;
+  phone?: string;
+  email?: string;
+  notes?: string;
+}
+
+export interface InvoiceLineItem {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface Invoice {
+  id: string;
+  businessId: string;
+  invoiceNumber: string;
+  customerName: string;
+  issueDate: string;
+  dueDate?: string;
+  status: "unpaid" | "paid" | "overdue";
+  items: InvoiceLineItem[];
+  totalAmount: number;
+  notes?: string;
+}

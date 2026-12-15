@@ -109,3 +109,15 @@ describe("inventory summary calculations", () => {
     });
   });
 });
+
+import { calculateInvoiceTotal } from "./finance";
+
+describe("invoice total calculations", () => {
+  it("calculates line item totals with accurate rounding", () => {
+    const total = calculateInvoiceTotal([
+      { quantity: 2, unitPrice: 19.99 },
+      { quantity: 3, unitPrice: 10.1 },
+    ]);
+    expect(total).toBe(70.28);
+  });
+});

@@ -146,3 +146,11 @@ export function calculateInventorySummary(
     lowStockCount,
   };
 }
+
+export function calculateInvoiceTotal(
+  items: { quantity: number; unitPrice: number }[]
+): number {
+  return roundMoney(
+    items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0)
+  );
+}
