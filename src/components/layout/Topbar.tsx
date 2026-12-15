@@ -1,10 +1,11 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { ViewEnvironment } from "@/types/finance";
+import BizTrackLogo from "./BizTrackLogo";
 import { useEnvironment } from "./EnvironmentContext";
 import NotificationsBell from "./NotificationsBell";
-import SettingsMenu from "./SettingsMenu";
 import TopbarAccount from "./TopbarAccount";
 
 const options: { value: ViewEnvironment; label: string }[] = [
@@ -24,6 +25,7 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
     addBusiness,
   } = useEnvironment();
   const [online, setOnline] = useState(true);
+  const [firstName, setFirstName] = useState("");
   const [newBizOpen, setNewBizOpen] = useState(false);
   const [newBizName, setNewBizName] = useState("");
   const [creatingBiz, setCreatingBiz] = useState(false);
@@ -35,7 +37,33 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
 
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
+
+    let active = true;
+    const supabase = createClient();
+    supabase.auth.getUser().then(async ({ data }) => {
+      if (!active || !data.user) return;
+      const meta = data.user.user_metadata ?? {};
+      const rawName =
+        (typeof meta.display_name === "string" && meta.display_name) ||
+        (typeof meta.full_name === "string" && meta.full_name) ||
+        (data.user.email?.split("@")[0] ?? "");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (!active) return;
+      const chosen = (profile?.full_name || rawName).trim();
+      if (chosen) {
+        const first = chosen.split(/\s+/)[0];
+        setFirstName(first.charAt(0).toUpperCase() + first.slice(1));
+      }
+    });
+
     return () => {
+      active = false;
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
     };
@@ -66,28 +94,25 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-200 bg-white/95 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-8">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-white/95 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-8">
         <div className="flex items-center gap-2.5">
-          <SettingsMenu />
-          <span
-            className={
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium " +
-              (online
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-amber-50 text-amber-700")
-            }
-          >
+          <BizTrackLogo className="h-8 w-8 shrink-0 rounded-xl shadow-sm" />
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-zinc-900">
+              {firstName ? `Hello ${firstName}` : "Hello"}
+            </span>
             <span
+              title={online ? "Synced" : "Offline"}
+              aria-label={online ? "Synced" : "Offline"}
               className={
-                "h-1.5 w-1.5 rounded-full " +
+                "h-2 w-2 rounded-full " +
                 (online ? "bg-emerald-500" : "bg-amber-500")
               }
             />
-            {online ? "Synced" : "Offline"}
-          </span>
+          </div>
         </div>
 
-        <div className="order-2 flex items-center gap-2.5 md:order-3">
+        <div className="order-2 flex items-center gap-2 md:order-3">
           <NotificationsBell environment={environment} />
           <TopbarAccount />
         </div>
@@ -176,4 +201,3 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
     </>
   );
 }
-

@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -11,6 +12,7 @@ import {
 
 export default function TopbarAccount() {
   const [supabase] = useState(() => createClient());
+  const [userId, setUserId] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -29,18 +31,35 @@ export default function TopbarAccount() {
     window.addEventListener(AVATAR_EVENT, onUpdate);
 
     let active = true;
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(async ({ data }) => {
       if (!active || !data.user) return;
+      const uid = data.user.id;
+      setUserId(uid);
       const meta = data.user.user_metadata ?? {};
-      const name = typeof meta.display_name === "string" ? meta.display_name : "";
-      setDisplayName(name);
+      const metaName =
+        typeof meta.display_name === "string"
+          ? meta.display_name
+          : typeof meta.full_name === "string"
+          ? meta.full_name
+          : "";
+      setDisplayName(metaName);
       setEmail(data.user.email ?? "");
+
       if (typeof meta.avatar_url === "string" && meta.avatar_url.length > 0) {
-        if (!readCachedAvatar()) {
-          setAvatarUrl(meta.avatar_url);
-          cacheAvatar(meta.avatar_url);
-        }
         void supabase.auth.updateUser({ data: { avatar_url: null } });
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, avatar_data")
+        .eq("id", uid)
+        .maybeSingle();
+
+      if (!active || !profile) return;
+      if (profile.full_name) setDisplayName(profile.full_name);
+      if (typeof profile.avatar_data === "string") {
+        setAvatarUrl(profile.avatar_data);
+        cacheAvatar(profile.avatar_data);
       }
     });
 
@@ -58,6 +77,16 @@ export default function TopbarAccount() {
     };
   }, [supabase]);
 
+  async function syncProfileAvatar(dataUrl: string) {
+    if (!userId) return;
+    await supabase.from("profiles").upsert({
+      id: userId,
+      full_name: displayName || null,
+      avatar_data: dataUrl || null,
+      updated_at: new Date().toISOString(),
+    });
+  }
+
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -67,14 +96,21 @@ export default function TopbarAccount() {
       const dataUrl = await compressImageToDataUrl(file, 200);
       setAvatarUrl(dataUrl);
       cacheAvatar(dataUrl);
+      await syncProfileAvatar(dataUrl);
     } finally {
       setUploading(false);
     }
   }
 
-  function removePhoto() {
-    setAvatarUrl("");
-    cacheAvatar("");
+  async function removePhoto() {
+    setUploading(true);
+    try {
+      setAvatarUrl("");
+      cacheAvatar("");
+      await syncProfileAvatar("");
+    } finally {
+      setUploading(false);
+    }
   }
 
   const initial = (displayName || email || "U").trim().charAt(0).toUpperCase();
@@ -127,19 +163,27 @@ export default function TopbarAccount() {
               onClick={() => fileRef.current?.click()}
               className="flex w-full items-center rounded-xl px-3 py-2 text-left font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-60 dark:text-[#cbd5e1] dark:hover:bg-[#263142]"
             >
-              {uploading ? "Uploading..." : avatarUrl ? "Change picture" : "Add picture"}
+              {uploading ? "Syncing..." : avatarUrl ? "Change picture" : "Add picture"}
             </button>
 
             {avatarUrl && (
               <button
                 type="button"
                 disabled={uploading}
-                onClick={removePhoto}
+                onClick={() => void removePhoto()}
                 className="flex w-full items-center rounded-xl px-3 py-2 text-left font-medium text-red-600 hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/30"
               >
                 Remove picture
               </button>
             )}
+
+            <Link
+              href="/settings"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center rounded-xl px-3 py-2 text-left font-medium text-gray-700 hover:bg-gray-100 dark:text-[#cbd5e1] dark:hover:bg-[#263142]"
+            >
+              Settings
+            </Link>
           </div>
         </div>
       )}
