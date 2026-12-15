@@ -121,3 +121,13 @@ describe("invoice total calculations", () => {
     expect(total).toBe(70.28);
   });
 });
+
+import { advanceRecurrenceDate } from "./finance";
+
+describe("recurring date advancement", () => {
+  it("advances weekly, monthly, and yearly dates cleanly", () => {
+    expect(advanceRecurrenceDate("2026-12-15", "weekly")).toBe("2026-12-22");
+    expect(advanceRecurrenceDate("2026-12-15", "monthly")).toBe("2027-01-15");
+    expect(advanceRecurrenceDate("2026-12-15", "yearly")).toBe("2027-12-15");
+  });
+});

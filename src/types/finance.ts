@@ -120,3 +120,20 @@ export interface Invoice {
   totalAmount: number;
   notes?: string;
 }
+
+export type RecurrenceFrequency = "weekly" | "monthly" | "yearly";
+
+export interface RecurringRule {
+  id: string;
+  environment: RecordEnvironment;
+  businessId?: string;
+  type: TransactionType;
+  paymentMethod: PaymentMethod;
+  bankName?: string;
+  category: string;
+  description: string;
+  amount: number;
+  frequency: RecurrenceFrequency;
+  nextRunDate: string;
+  active: boolean;
+}
