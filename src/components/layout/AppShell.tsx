@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { EnvironmentProvider } from "./EnvironmentContext";
@@ -50,14 +51,27 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const showQuickAdd = !pathname.startsWith("/transactions");
+
   return (
     <EnvironmentProvider>
       <div className="flex min-h-screen bg-zinc-50 text-zinc-900">
         <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
         <div className="flex flex-1 flex-col">
           <Topbar onMenuClick={() => setMobileMenuOpen(true)} />
-          <main className="flex-1 p-4 pb-24 sm:p-8 md:pb-8">{children}</main>
+          <main className="flex-1 p-4 pb-28 sm:p-8 md:pb-8">{children}</main>
         </div>
+        {showQuickAdd && (
+          <Link
+            href="/transactions"
+            aria-label="Quick add transaction"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 transition hover:bg-emerald-700 active:scale-95 md:hidden"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" className="h-6 w-6">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </Link>
+        )}
         <MobileNav />
       </div>
     </EnvironmentProvider>

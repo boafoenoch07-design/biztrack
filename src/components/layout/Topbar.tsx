@@ -24,6 +24,9 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
     addBusiness,
   } = useEnvironment();
   const [online, setOnline] = useState(true);
+  const [newBizOpen, setNewBizOpen] = useState(false);
+  const [newBizName, setNewBizName] = useState("");
+  const [creatingBiz, setCreatingBiz] = useState(false);
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -38,82 +41,138 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
     };
   }, []);
 
-  async function handleBusinessChange(val: string) {
+  function handleBusinessChange(val: string) {
     if (val === "__new__") {
-      const name = window.prompt("Enter new business name:");
-      if (name && name.trim()) {
-        await addBusiness(name.trim());
-      }
+      setNewBizName("");
+      setNewBizOpen(true);
       return;
     }
     setActiveBusinessId(val);
   }
 
+  async function handleCreateBusiness(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = newBizName.trim();
+    if (!trimmed || creatingBiz) return;
+    setCreatingBiz(true);
+    try {
+      await addBusiness(trimmed);
+      setNewBizOpen(false);
+      setNewBizName("");
+    } finally {
+      setCreatingBiz(false);
+    }
+  }
+
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 py-3 sm:px-8">
-      <div className="flex items-center gap-2.5">
-        <SettingsMenu />
-        <span
-          className={
-            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium " +
-            (online
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-amber-50 text-amber-700")
-          }
-        >
+    <>
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-200 bg-white/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-8">
+        <div className="flex items-center gap-2.5">
+          <SettingsMenu />
           <span
             className={
-              "h-1.5 w-1.5 rounded-full " +
-              (online ? "bg-emerald-500" : "bg-amber-500")
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium " +
+              (online
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-amber-50 text-amber-700")
             }
-          />
-          {online ? "Synced" : "Offline"}
-        </span>
-      </div>
-
-      <div className="order-2 flex items-center gap-2.5 md:order-3">
-        <NotificationsBell environment={environment} />
-        <TopbarAccount />
-      </div>
-
-      <div className="order-3 flex w-full flex-wrap items-center gap-2 sm:w-auto md:order-2">
-        <div className="inline-flex rounded-lg bg-zinc-100 p-1">
-          {options.map((opt) => {
-            const active = environment === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setEnvironment(opt.value)}
-                className={
-                  "rounded-md px-3 py-1.5 text-xs font-semibold transition sm:text-sm " +
-                  (active
-                    ? "bg-zinc-900 text-white shadow-sm"
-                    : "text-zinc-600 hover:text-zinc-900")
-                }
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+          >
+            <span
+              className={
+                "h-1.5 w-1.5 rounded-full " +
+                (online ? "bg-emerald-500" : "bg-amber-500")
+              }
+            />
+            {online ? "Synced" : "Offline"}
+          </span>
         </div>
 
-        {environment === "business" && businesses.length > 0 && (
-          <select
-            aria-label="Active Business Workspace"
-            value={activeBusinessId}
-            onChange={(e) => void handleBusinessChange(e.target.value)}
-            className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-800 sm:text-sm"
+        <div className="order-2 flex items-center gap-2.5 md:order-3">
+          <NotificationsBell environment={environment} />
+          <TopbarAccount />
+        </div>
+
+        <div className="order-3 flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center md:order-2">
+          <div className="grid w-full grid-cols-3 rounded-xl bg-zinc-100 p-1 sm:inline-flex sm:w-auto">
+            {options.map((opt) => {
+              const active = environment === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setEnvironment(opt.value)}
+                  className={
+                    "rounded-lg px-3 py-1.5 text-center text-xs font-semibold transition active:scale-95 sm:text-sm " +
+                    (active
+                      ? "bg-zinc-900 text-white shadow-sm"
+                      : "text-zinc-600 hover:text-zinc-900")
+                  }
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {environment === "business" && businesses.length > 0 && (
+            <select
+              aria-label="Active Business Workspace"
+              value={activeBusinessId}
+              onChange={(e) => handleBusinessChange(e.target.value)}
+              className="h-9 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 sm:w-auto sm:text-sm"
+            >
+              {businesses.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+              <option value="__new__">+ New Business</option>
+            </select>
+          )}
+        </div>
+      </header>
+
+      {newBizOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[1px] sm:items-center sm:p-4">
+          <form
+            onSubmit={handleCreateBusiness}
+            className="w-full rounded-t-3xl border border-zinc-200 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md sm:rounded-2xl sm:pb-5"
           >
-            {businesses.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-            <option value="__new__">+ New Business</option>
-          </select>
-        )}
-      </div>
-    </header>
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-zinc-300 sm:hidden" />
+            <h2 className="text-base font-semibold text-zinc-900">
+              Create Business Workspace
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Keep inventory, invoices, and cash flow isolated for this business.
+            </p>
+            <input
+              type="text"
+              autoFocus
+              required
+              value={newBizName}
+              onChange={(e) => setNewBizName(e.target.value)}
+              placeholder="e.g. Boafo Ventures"
+              className="mt-4 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            />
+            <div className="mt-4 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setNewBizOpen(false)}
+                className="flex-1 rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 active:scale-95"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={creatingBiz || !newBizName.trim()}
+                className="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 active:scale-95"
+              >
+                {creatingBiz ? "Creating..." : "Create"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
   );
 }
