@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useEnvironment } from "@/components/layout/EnvironmentContext";
 import { CreateTransactionInput } from "@/services/transactions";
 import {
+  GHANA_BANKS,
   PAYMENT_METHOD_LABELS,
   PaymentMethod,
   RecordEnvironment,
@@ -41,6 +42,7 @@ export default function TransactionForm({
   const [environment, setEnvironment] = useState<RecordEnvironment>(defaultEnv);
   const [type, setType] = useState<TransactionType>("expense");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [bankName, setBankName] = useState<string>(GHANA_BANKS[0]);
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -57,6 +59,7 @@ export default function TransactionForm({
       setEnvironment(editingTransaction.environment);
       setType(editingTransaction.type);
       setPaymentMethod(editingTransaction.paymentMethod ?? "cash");
+      setBankName(editingTransaction.bankName ?? GHANA_BANKS[0]);
       setCategory(editingTransaction.category);
       setDescription(editingTransaction.description);
       setAmount(String(editingTransaction.amount));
@@ -76,6 +79,7 @@ export default function TransactionForm({
     setDescription("");
     setAmount("");
     setPaymentMethod("cash");
+    setBankName(GHANA_BANKS[0]);
     setError("");
   }
 
@@ -98,6 +102,7 @@ export default function TransactionForm({
         amount: numericAmount,
         date,
         paymentMethod,
+        bankName: paymentMethod === "bank" ? bankName : undefined,
       };
 
       if (editingTransaction && onUpdate) {
@@ -176,6 +181,23 @@ export default function TransactionForm({
             ))}
           </select>
         </div>
+
+        {paymentMethod === "bank" && (
+          <div>
+            <label className="block text-xs font-medium text-zinc-600">Ghana Bank</label>
+            <select
+              value={bankName}
+              onChange={(e) => setBankName(e.target.value)}
+              className="mt-1 h-10 w-full rounded-xl border border-zinc-300 px-3 text-sm"
+            >
+              {GHANA_BANKS.map((bank) => (
+                <option key={bank} value={bank}>
+                  {bank}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div>
           <label className="block text-xs font-medium text-zinc-600">Category</label>

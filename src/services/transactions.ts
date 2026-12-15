@@ -16,6 +16,7 @@ export interface CreateTransactionInput {
   amount: number;
   date: string;
   paymentMethod?: PaymentMethod;
+  bankName?: string;
 }
 
 const VALID_CHANNELS: PaymentMethod[] = [
@@ -30,6 +31,12 @@ function normalizePaymentMethod(v: unknown): PaymentMethod {
   return typeof v === "string" && VALID_CHANNELS.includes(v as PaymentMethod)
     ? (v as PaymentMethod)
     : "cash";
+}
+
+function normalizeBankName(method: PaymentMethod, bankName?: string | null): string | undefined {
+  if (method !== "bank") return undefined;
+  const trimmed = typeof bankName === "string" ? bankName.trim() : "";
+  return trimmed || undefined;
 }
 
 export async function getTransactions(viewEnv: ViewEnvironment): Promise<Transaction[]> {
@@ -50,16 +57,20 @@ export async function getTransactions(viewEnv: ViewEnvironment): Promise<Transac
     throw new Error(error.message);
   }
 
-  return (data || []).map((row) => ({
-    id: row.id,
-    environment: row.environment,
-    type: row.type,
-    category: row.category,
-    description: row.description,
-    amount: Number(row.amount),
-    date: row.date,
-    paymentMethod: normalizePaymentMethod(row.payment_method),
-  }));
+  return (data || []).map((row) => {
+    const pm = normalizePaymentMethod(row.payment_method);
+    return {
+      id: row.id,
+      environment: row.environment,
+      type: row.type,
+      category: row.category,
+      description: row.description,
+      amount: Number(row.amount),
+      date: row.date,
+      paymentMethod: pm,
+      bankName: normalizeBankName(pm, row.bank_name),
+    };
+  });
 }
 
 export async function createTransaction(input: CreateTransactionInput): Promise<Transaction> {
@@ -68,6 +79,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
   const amount = assertPositiveAmount(input.amount, "Transaction amount");
   const date = assertIsoDate(input.date, "Transaction date");
   const paymentMethod = normalizePaymentMethod(input.paymentMethod);
+  const bankName = normalizeBankName(paymentMethod, input.bankName);
 
   const supabase = createClient();
   const { data, error } = await supabase
@@ -80,6 +92,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
       amount,
       date,
       payment_method: paymentMethod,
+      bank_name: bankName ?? null,
     })
     .select()
     .single();
@@ -88,6 +101,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     throw new Error(error.message);
   }
 
+  const pm = normalizePaymentMethod(data.payment_method);
   return {
     id: data.id,
     environment: data.environment,
@@ -96,7 +110,8 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     description: data.description,
     amount: Number(data.amount),
     date: data.date,
-    paymentMethod: normalizePaymentMethod(data.payment_method),
+    paymentMethod: pm,
+    bankName: normalizeBankName(pm, data.bank_name),
   };
 }
 
@@ -109,6 +124,7 @@ export async function updateTransaction(
   const amount = assertPositiveAmount(input.amount, "Transaction amount");
   const date = assertIsoDate(input.date, "Transaction date");
   const paymentMethod = normalizePaymentMethod(input.paymentMethod);
+  const bankName = normalizeBankName(paymentMethod, input.bankName);
 
   const supabase = createClient();
   const { data, error } = await supabase
@@ -121,6 +137,7 @@ export async function updateTransaction(
       amount,
       date,
       payment_method: paymentMethod,
+      bank_name: bankName ?? null,
     })
     .eq("id", id)
     .select()
@@ -130,6 +147,7 @@ export async function updateTransaction(
     throw new Error(error.message);
   }
 
+  const pm = normalizePaymentMethod(data.payment_method);
   return {
     id: data.id,
     environment: data.environment,
@@ -138,7 +156,8 @@ export async function updateTransaction(
     description: data.description,
     amount: Number(data.amount),
     date: data.date,
-    paymentMethod: normalizePaymentMethod(data.payment_method),
+    paymentMethod: pm,
+    bankName: normalizeBankName(pm, data.bank_name),
   };
 }
 

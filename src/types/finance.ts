@@ -11,6 +11,23 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   at_money: "AT Money",
 };
 
+export const GHANA_BANKS = [
+  "GCB Bank",
+  "Ecobank Ghana",
+  "Absa Bank Ghana",
+  "Stanbic Bank Ghana",
+  "Fidelity Bank Ghana",
+  "CalBank",
+  "Zenith Bank Ghana",
+  "Access Bank Ghana",
+  "Consolidated Bank Ghana (CBG)",
+  "Standard Chartered Ghana",
+  "Republic Bank Ghana",
+  "UMB",
+  "First National Bank Ghana",
+  "Other",
+] as const;
+
 export interface Transaction {
   id: string;
   environment: RecordEnvironment;
@@ -20,6 +37,7 @@ export interface Transaction {
   amount: number;
   date: string;
   paymentMethod?: PaymentMethod;
+  bankName?: string;
 }
 
 export interface Budget {
