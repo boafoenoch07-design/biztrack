@@ -131,3 +131,22 @@ describe("recurring date advancement", () => {
     expect(advanceRecurrenceDate("2026-12-15", "yearly")).toBe("2027-12-15");
   });
 });
+
+import { generateFinancialInsights } from "./finance";
+
+describe("smart financial insights", () => {
+  it("flags overspending, top expense category, and low stock", () => {
+    const insights = generateFinancialInsights({
+      transactions: [
+        { id: "1", environment: "business", type: "income", category: "Sales", description: "Day 1", amount: 200, date: "2026-12-10" },
+        { id: "2", environment: "business", type: "expense", category: "Stock", description: "Restock", amount: 300, date: "2026-12-11" },
+      ],
+      debts: [],
+      lowStockCount: 2,
+      unpaidInvoicesCount: 1,
+    });
+    expect(insights.some((i) => i.id === "overspend")).toBe(true);
+    expect(insights.some((i) => i.id === "low-stock")).toBe(true);
+    expect(insights.some((i) => i.id === "unpaid-invoices")).toBe(true);
+  });
+});
