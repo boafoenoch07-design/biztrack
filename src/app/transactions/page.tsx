@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEnvironment } from "@/components/layout/EnvironmentContext";
+import { getCached, setCached } from "@/lib/swrCache";
 import TransactionForm from "@/components/transactions/TransactionForm";
 import TransactionList from "@/components/transactions/TransactionList";
 import {
@@ -34,13 +35,23 @@ function TransactionsContent() {
   }, [searchParams, router]);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    const cacheKey = "txns:" + environment;
+    const cached = getCached<Transaction[]>(cacheKey);
+    if (cached) {
+      setTransactions(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError("");
     try {
       const data = await getTransactions(environment);
       setTransactions(data);
+      setCached(cacheKey, data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load transactions.");
+      if (!cached) {
+        setError(err instanceof Error ? err.message : "Failed to load transactions.");
+      }
     } finally {
       setLoading(false);
     }
@@ -173,3 +184,4 @@ export default function TransactionsPage() {
     </Suspense>
   );
 }
+

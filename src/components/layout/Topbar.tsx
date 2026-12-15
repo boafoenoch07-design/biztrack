@@ -66,7 +66,7 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-200 bg-white/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-8">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-200 bg-white/95 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-8">
         <div className="flex items-center gap-2.5">
           <SettingsMenu />
           <span
@@ -176,3 +176,4 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
     </>
   );
 }
+

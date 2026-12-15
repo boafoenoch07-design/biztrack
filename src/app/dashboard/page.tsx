@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import SummaryCards from "@/components/dashboard/SummaryCards";
 import { useEnvironment } from "@/components/layout/EnvironmentContext";
 import { formatCurrency } from "@/lib/format";
+import { getCached, setCached } from "@/lib/swrCache";
 import { BudgetRow, getBudgets } from "@/services/budgets";
 import { getDebts } from "@/services/debts";
 import { getSavingsGoals } from "@/services/savings";
@@ -33,7 +34,23 @@ export default function DashboardPage() {
       monthKeys.push(y + "-" + m);
     }
     setRecentMonths(monthKeys);
-    setLoading(true);
+    const cacheKey = "dash:" + environment;
+    const cached = getCached<{
+      transactions: Transaction[];
+      budgets: BudgetRow[];
+      savings: SavingsGoal[];
+      debts: Debt[];
+    }>(cacheKey);
+
+    if (cached) {
+      setTransactions(cached.transactions);
+      setBudgets(cached.budgets);
+      setSavings(cached.savings);
+      setDebts(cached.debts);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     Promise.all([
       getTransactions(environment),
@@ -47,6 +64,12 @@ export default function DashboardPage() {
           setBudgets(budgetData);
           setSavings(savingsData);
           setDebts(debtData);
+          setCached(cacheKey, {
+            transactions: txData,
+            budgets: budgetData,
+            savings: savingsData,
+            debts: debtData,
+          });
         }
       })
       .catch(() => {
@@ -318,4 +341,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
 
