@@ -1,4 +1,10 @@
-﻿import { createClient } from "@/lib/supabase/client";
+﻿import {
+  assertIsoDate,
+  assertNonEmpty,
+  assertNonNegativeAmount,
+  assertPositiveAmount,
+} from "@/lib/finance";
+import { createClient } from "@/lib/supabase/client";
 import { Debt, RecordEnvironment, ViewEnvironment } from "@/types/finance";
 
 export interface CreateDebtInput {
@@ -39,17 +45,24 @@ export async function getDebts(viewEnv: ViewEnvironment): Promise<Debt[]> {
 }
 
 export async function createDebt(input: CreateDebtInput): Promise<Debt> {
-  const supabase = createClient();
+  const counterparty = assertNonEmpty(input.counterparty, "Counterparty");
+  const totalAmount = assertPositiveAmount(input.totalAmount, "Total amount");
+  const paidAmount = assertNonNegativeAmount(input.paidAmount, "Paid amount");
+  if (paidAmount > totalAmount) {
+    throw new Error("Paid amount cannot exceed total amount.");
+  }
+  const dueDate = input.dueDate ? assertIsoDate(input.dueDate, "Due date") : null;
 
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("debts")
     .insert({
       environment: input.environment,
       kind: input.kind,
-      counterparty: input.counterparty.trim(),
-      total_amount: input.totalAmount,
-      paid_amount: input.paidAmount,
-      due_date: input.dueDate || null,
+      counterparty,
+      total_amount: totalAmount,
+      paid_amount: paidAmount,
+      due_date: dueDate,
     })
     .select()
     .single();
@@ -73,8 +86,8 @@ export async function updateDebtPaidAmount(
   id: string,
   newPaidAmount: number
 ): Promise<void> {
+  const safeAmount = assertNonNegativeAmount(Math.max(0, newPaidAmount), "Paid amount");
   const supabase = createClient();
-  const safeAmount = Math.max(0, newPaidAmount);
   const { error } = await supabase
     .from("debts")
     .update({ paid_amount: safeAmount })

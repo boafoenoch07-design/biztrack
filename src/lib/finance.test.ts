@@ -1,0 +1,77 @@
+﻿import { describe, expect, it } from "vitest";
+import {
+  assertIsoDate,
+  assertMonth,
+  assertNonEmpty,
+  assertPositiveAmount,
+  calculateBudgetUsage,
+  calculateDebtRemaining,
+  calculateTotals,
+  roundMoney,
+} from "./finance";
+import { Debt, SavingsGoal, Transaction } from "@/types/finance";
+
+describe("finance calculations and validation", () => {
+  it("rounds floating-point totals accurately", () => {
+    expect(roundMoney(0.1 + 0.2)).toBe(0.3);
+    expect(roundMoney(19.999)).toBe(20);
+  });
+
+  it("rejects invalid amounts, dates, months, and empty text", () => {
+    expect(() => assertPositiveAmount(0)).toThrow();
+    expect(() => assertPositiveAmount(-5)).toThrow();
+    expect(() => assertPositiveAmount(Number.NaN)).toThrow();
+    expect(() => assertNonEmpty("   ", "Category")).toThrow();
+    expect(() => assertIsoDate("15/12/2026")).toThrow();
+    expect(() => assertMonth("2026-1")).toThrow();
+    expect(assertIsoDate("2026-12-15")).toBe("2026-12-15");
+    expect(assertMonth("2026-12")).toBe("2026-12");
+  });
+
+  it("calculates income, expenses, net balance, savings, and debt totals", () => {
+    const txs: Transaction[] = [
+      { id: "1", environment: "business", type: "income", category: "Sales", description: "Order 1", amount: 1000.1, date: "2026-12-01" },
+      { id: "2", environment: "business", type: "expense", category: "Stock", description: "Goods", amount: 350.2, date: "2026-12-02" },
+      { id: "3", environment: "personal", type: "transfer", category: "Savings", description: "Move", amount: 200, date: "2026-12-03" },
+    ];
+    const savings: SavingsGoal[] = [
+      { id: "s1", environment: "personal", name: "Emergency", targetAmount: 5000, currentAmount: 1200.55 },
+    ];
+    const debts: Debt[] = [
+      { id: "d1", environment: "business", kind: "payable", counterparty: "Supplier A", totalAmount: 500, paidAmount: 150 },
+      { id: "d2", environment: "business", kind: "receivable", counterparty: "Client B", totalAmount: 800, paidAmount: 200 },
+    ];
+
+    const totals = calculateTotals(txs, savings, debts);
+    expect(totals).toEqual({
+      income: 1000.1,
+      expenses: 350.2,
+      netBalance: 649.9,
+      savings: 1200.55,
+      debtOwed: 350,
+      receivables: 600,
+    });
+  });
+
+  it("calculates budget usage accurately and isolates environments", () => {
+    const txs: Transaction[] = [
+      { id: "1", environment: "personal", type: "expense", category: "Food", description: "Lunch", amount: 120, date: "2026-12-05" },
+      { id: "2", environment: "business", type: "expense", category: "Food", description: "Team meal", amount: 500, date: "2026-12-06" },
+    ];
+    const usage = calculateBudgetUsage(
+      { environment: "personal", category: "Food", limitAmount: 100, month: "2026-12" },
+      txs
+    );
+    expect(usage).toEqual({
+      spent: 120,
+      remaining: -20,
+      percent: 100,
+      isOver: true,
+    });
+  });
+
+  it("never returns negative remaining debt", () => {
+    expect(calculateDebtRemaining({ totalAmount: 300, paidAmount: 350 })).toBe(0);
+    expect(calculateDebtRemaining({ totalAmount: 300, paidAmount: 125.25 })).toBe(174.75);
+  });
+});

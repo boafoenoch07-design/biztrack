@@ -1,4 +1,5 @@
-﻿import { createClient } from "@/lib/supabase/client";
+﻿import { assertIsoDate, assertNonEmpty, assertPositiveAmount } from "@/lib/finance";
+import { createClient } from "@/lib/supabase/client";
 import { RecordEnvironment, Transaction, TransactionType, ViewEnvironment } from "@/types/finance";
 
 export interface CreateTransactionInput {
@@ -40,17 +41,21 @@ export async function getTransactions(viewEnv: ViewEnvironment): Promise<Transac
 }
 
 export async function createTransaction(input: CreateTransactionInput): Promise<Transaction> {
-  const supabase = createClient();
+  const category = assertNonEmpty(input.category, "Category");
+  const description = assertNonEmpty(input.description, "Description");
+  const amount = assertPositiveAmount(input.amount, "Transaction amount");
+  const date = assertIsoDate(input.date, "Transaction date");
 
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("transactions")
     .insert({
       environment: input.environment,
       type: input.type,
-      category: input.category.trim(),
-      description: input.description.trim(),
-      amount: input.amount,
-      date: input.date,
+      category,
+      description,
+      amount,
+      date,
     })
     .select()
     .single();

@@ -1,4 +1,5 @@
-﻿import { createClient } from "@/lib/supabase/client";
+﻿import { assertMonth, assertNonEmpty, assertPositiveAmount } from "@/lib/finance";
+import { createClient } from "@/lib/supabase/client";
 import { RecordEnvironment, ViewEnvironment } from "@/types/finance";
 
 export interface BudgetRow {
@@ -49,15 +50,18 @@ export async function getBudgets(
 }
 
 export async function createBudget(input: CreateBudgetInput): Promise<BudgetRow> {
-  const supabase = createClient();
+  const category = assertNonEmpty(input.category, "Category");
+  const limitAmount = assertPositiveAmount(input.limitAmount, "Budget limit");
+  const month = assertMonth(input.month);
 
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("budgets")
     .insert({
       environment: input.environment,
-      category: input.category.trim(),
-      limit_amount: input.limitAmount,
-      month: input.month,
+      category,
+      limit_amount: limitAmount,
+      month,
     })
     .select()
     .single();

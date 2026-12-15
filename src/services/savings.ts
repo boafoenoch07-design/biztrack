@@ -1,4 +1,10 @@
-﻿import { createClient } from "@/lib/supabase/client";
+﻿import {
+  assertIsoDate,
+  assertNonEmpty,
+  assertNonNegativeAmount,
+  assertPositiveAmount,
+} from "@/lib/finance";
+import { createClient } from "@/lib/supabase/client";
 import { RecordEnvironment, SavingsGoal, ViewEnvironment } from "@/types/finance";
 
 export interface CreateSavingsGoalInput {
@@ -39,16 +45,20 @@ export async function getSavingsGoals(viewEnv: ViewEnvironment): Promise<Savings
 export async function createSavingsGoal(
   input: CreateSavingsGoalInput
 ): Promise<SavingsGoal> {
-  const supabase = createClient();
+  const name = assertNonEmpty(input.name, "Goal name");
+  const targetAmount = assertPositiveAmount(input.targetAmount, "Target amount");
+  const currentAmount = assertNonNegativeAmount(input.currentAmount, "Current amount");
+  const deadline = input.deadline ? assertIsoDate(input.deadline, "Deadline") : null;
 
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("savings_goals")
     .insert({
       environment: input.environment,
-      name: input.name.trim(),
-      target_amount: input.targetAmount,
-      current_amount: input.currentAmount,
-      deadline: input.deadline || null,
+      name,
+      target_amount: targetAmount,
+      current_amount: currentAmount,
+      deadline,
     })
     .select()
     .single();
@@ -68,8 +78,8 @@ export async function createSavingsGoal(
 }
 
 export async function updateSavingsAmount(id: string, newAmount: number): Promise<void> {
+  const safeAmount = assertNonNegativeAmount(Math.max(0, newAmount), "Savings amount");
   const supabase = createClient();
-  const safeAmount = Math.max(0, newAmount);
   const { error } = await supabase
     .from("savings_goals")
     .update({ current_amount: safeAmount })
