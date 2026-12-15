@@ -75,3 +75,19 @@ describe("finance calculations and validation", () => {
     expect(calculateDebtRemaining({ totalAmount: 300, paidAmount: 125.25 })).toBe(174.75);
   });
 });
+
+import { formatCurrency, formatDisplayDate } from "./format";
+
+describe("currency and date formatting", () => {
+  it("formats GHS and USD currencies accurately", () => {
+    expect(formatCurrency(1250.5, "GHS")).toBe("GH\u20B51,250.50");
+    expect(formatCurrency(-40, "GHS")).toBe("-GH\u20B540.00");
+    expect(formatCurrency(99.95, "USD")).toBe("$99.95");
+  });
+
+  it("formats ISO dates according to user date preference", () => {
+    expect(formatDisplayDate("2026-12-15", "DMY")).toBe("15/12/2026");
+    expect(formatDisplayDate("2026-12-15", "MDY")).toBe("12/15/2026");
+    expect(formatDisplayDate("2026-12-15", "YMD")).toBe("2026-12-15");
+  });
+});
