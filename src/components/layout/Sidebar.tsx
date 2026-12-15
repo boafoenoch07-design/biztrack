@@ -10,6 +10,9 @@ const navItems = [
   { name: "Budgets", href: "/budgets" },
   { name: "Savings", href: "/savings" },
   { name: "Debts", href: "/debts" },
+  { name: "Inventory", href: "/inventory" },
+  { name: "Invoices", href: "/invoices" },
+  { name: "Recurring", href: "/recurring" },
   { name: "Reports", href: "/reports" }, { name: "Settings", href: "/settings" },
 ];
 
@@ -98,4 +101,5 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     </>
   );
 }
+
 
