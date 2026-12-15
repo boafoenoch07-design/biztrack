@@ -15,7 +15,14 @@ const options: { value: ViewEnvironment; label: string }[] = [
 
 export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   void onMenuClick;
-  const { environment, setEnvironment } = useEnvironment();
+  const {
+    environment,
+    setEnvironment,
+    businesses,
+    activeBusinessId,
+    setActiveBusinessId,
+    addBusiness,
+  } = useEnvironment();
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
@@ -30,6 +37,17 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
       window.removeEventListener("offline", goOffline);
     };
   }, []);
+
+  async function handleBusinessChange(val: string) {
+    if (val === "__new__") {
+      const name = window.prompt("Enter new business name:");
+      if (name && name.trim()) {
+        await addBusiness(name.trim());
+      }
+      return;
+    }
+    setActiveBusinessId(val);
+  }
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 py-3 sm:px-8">
@@ -58,7 +76,7 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
         <TopbarAccount />
       </div>
 
-      <div className="order-3 w-full sm:w-auto md:order-2">
+      <div className="order-3 flex w-full flex-wrap items-center gap-2 sm:w-auto md:order-2">
         <div className="inline-flex rounded-lg bg-zinc-100 p-1">
           {options.map((opt) => {
             const active = environment === opt.value;
@@ -79,6 +97,22 @@ export default function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
             );
           })}
         </div>
+
+        {environment === "business" && businesses.length > 0 && (
+          <select
+            aria-label="Active Business Workspace"
+            value={activeBusinessId}
+            onChange={(e) => void handleBusinessChange(e.target.value)}
+            className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-800 sm:text-sm"
+          >
+            {businesses.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+            <option value="__new__">+ New Business</option>
+          </select>
+        )}
       </div>
     </header>
   );

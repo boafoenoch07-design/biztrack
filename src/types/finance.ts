@@ -2,6 +2,14 @@
 export type ViewEnvironment = RecordEnvironment | "combined";
 export type TransactionType = "income" | "expense" | "transfer";
 export type PaymentMethod = "cash" | "bank" | "mtn_momo" | "telecel_cash" | "at_money";
+export type BusinessRole = "owner" | "admin" | "manager" | "staff" | "viewer";
+
+export interface BusinessWorkspace {
+  id: string;
+  name: string;
+  role: BusinessRole;
+  legacyWorkspace: boolean;
+}
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: "Cash",
@@ -31,6 +39,7 @@ export const GHANA_BANKS = [
 export interface Transaction {
   id: string;
   environment: RecordEnvironment;
+  businessId?: string;
   type: TransactionType;
   category: string;
   description: string;
@@ -43,6 +52,7 @@ export interface Transaction {
 export interface Budget {
   id: string;
   environment: RecordEnvironment;
+  businessId?: string;
   category: string;
   limit: number;
   spent: number;
@@ -52,6 +62,7 @@ export interface Budget {
 export interface SavingsGoal {
   id: string;
   environment: RecordEnvironment;
+  businessId?: string;
   name: string;
   targetAmount: number;
   currentAmount: number;
@@ -61,6 +72,7 @@ export interface SavingsGoal {
 export interface Debt {
   id: string;
   environment: RecordEnvironment;
+  businessId?: string;
   kind: "receivable" | "payable" | "loan";
   counterparty: string;
   totalAmount: number;
