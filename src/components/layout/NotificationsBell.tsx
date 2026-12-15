@@ -226,7 +226,7 @@ export default function NotificationsBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-xl">
+        <div className="absolute right-0 z-50 mt-2 w-64 sm:w-72 rounded-2xl border border-zinc-200 bg-white p-3 shadow-xl">
           <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5">
             <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
               Notifications
@@ -252,8 +252,7 @@ export default function NotificationsBell({
           </div>
 
           {items.length === 0 ? (
-            <p className="py-6 text-center text-xs text-zinc-500">
-              You&apos;re all caught upâ€”no notifications right now.
+            <p className="py-3 text-center text-xs text-zinc-500">All caught up. No notifications right now.
             </p>
           ) : (
             <div className="mt-2.5 max-h-72 space-y-2 overflow-y-auto">
@@ -297,3 +296,4 @@ export default function NotificationsBell({
     </div>
   );
 }
+
